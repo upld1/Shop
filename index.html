@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Store Admin Panel - BDStall</title>
+    <meta name="theme-color" content="#0D6E36">
+    <link rel="shortcut icon" href="https://cdn.bdstall.com/static-image/favicon-package/favicon.ico">
+    <style>
+        :root {
+            --g: #149A49; --gd: #0D6E36; --gl: #EAF8EE; --or: #EA580C;
+            --bg: #F4F6F8; --card: #FFFFFF; --txt: #111827; --mut: #6B7280; --bdr: #E5E7EB;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--txt); }
+        .layout { display: flex; min-height: 100vh; }
+
+        /* Sidebar */
+        .sidebar {
+            width: 260px; background: #111827; color: #E5E7EB; flex-shrink: 0;
+            display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto;
+        }
+        .sb-head { padding: 16px 18px; border-bottom: 1px solid rgba(255,255,255,.1); display: flex; align-items: center; justify-content: space-between; }
+        .sb-logo { font-size: 1.15rem; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 8px; }
+        .sb-logo span { background: var(--g); padding: 2px 8px; border-radius: 6px; font-size: .72rem; }
+        .sb-nav { padding: 10px 10px 24px; display: flex; flex-direction: column; gap: 3px; }
+        .sb-group { font-size: .68rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: #9CA3AF; padding: 12px 10px 4px; }
+        .sb-btn {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
+            padding: 9px 12px; border: none; border-radius: 8px; background: transparent; color: #D1D5DB;
+            font-size: .84rem; font-weight: 600; cursor: pointer; text-align: left; font-family: inherit; transition: background .12s, color .12s;
+        }
+        .sb-btn:hover { background: rgba(255,255,255,.08); color: #fff; }
+        .sb-btn.active { background: var(--g); color: #fff; }
+        .sb-cnt { background: rgba(255,255,255,.15); color: #fff; font-size: .7rem; font-weight: 800; padding: 1px 7px; border-radius: 999px; }
+
+        /* Main */
+        .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+        .topbar {
+            background: #fff; border-bottom: 1px solid var(--bdr); padding: 12px 20px;
+            display: flex; align-items: center; justify-content: space-between; gap: 12px; position: sticky; top: 0; z-index: 30;
+        }
+        .topbar-left { display: flex; align-items: center; gap: 10px; }
+        .mob-menu-btn { display: none; padding: 7px 11px; border: 1px solid var(--bdr); border-radius: 8px; background: #fff; font-weight: 700; cursor: pointer; }
+        .page-title { margin: 0; font-size: 1.15rem; font-weight: 800; }
+        .content { padding: 20px; max-width: 1320px; width: 100%; margin: 0 auto; }
+
+        @media (max-width: 900px) {
+            .sidebar { position: fixed; left: -275px; z-index: 100; transition: left .22s ease; }
+            .sidebar.open { left: 0; }
+            .mob-menu-btn { display: inline-flex; }
+            .sb-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 90; }
+            .sb-backdrop.open { display: block; }
+        }
+
+        /* Stats & Cards */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 20px; }
+        .stat-card { background: #fff; border: 1px solid var(--bdr); border-radius: 12px; padding: 16px; }
+        .stat-lbl { font-size: .78rem; font-weight: 700; color: var(--mut); text-transform: uppercase; }
+        .stat-val { font-size: 1.6rem; font-weight: 800; color: var(--txt); margin-top: 4px; }
+        .stat-val.green { color: var(--gd); }
+
+        .panel { background: #fff; border: 1px solid var(--bdr); border-radius: 14px; padding: 18px; margin-bottom: 18px; }
+        .panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid #F3F4F6; }
+        .panel-title { margin: 0; font-size: 1.05rem; font-weight: 800; }
+
+        /* Buttons & Forms */
+        .btn { padding: 9px 15px; border-radius: 8px; border: 1px solid var(--bdr); background: #fff; font-size: .84rem; font-weight: 700; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 6px; }
+        .btn-primary { background: var(--g); color: #fff; border-color: var(--g); }
+        .btn-primary:hover { background: var(--gd); }
+        .btn-primary:disabled { opacity: .6; cursor: not-allowed; }
+        .btn-soft { background: var(--gl); color: var(--gd); border-color: #B7E4C7; }
+        .btn-danger { background: #FEF2F2; color: #DC2626; border-color: #FCA5A5; }
+        .btn-sm { padding: 5px 10px; font-size: .75rem; border-radius: 6px; }
+
+        .form-grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
+        @media (min-width: 960px) { .form-grid { grid-template-columns: 1.45fr .85fr; } }
+        .field { margin-bottom: 12px; }
+        .label { display: block; font-size: .8125rem; font-weight: 700; color: #1F2937; margin-bottom: 5px; }
+        .input, .select, .textarea {
+            width: 100%; padding: 9px 11px; border: 1.5px solid #D1D5DB; border-radius: 8px;
+            font-size: .875rem; font-family: inherit; color: var(--txt); background: #fff;
+        }
+        .input:focus, .select:focus, .textarea:focus { outline: none; border-color: var(--g); box-shadow: 0 0 0 3px rgba(20,154,73,.12); }
+        .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+        @media (max-width: 560px) { .row-2, .row-3 { grid-template-columns: 1fr; } }
+
+        .sec-pills { display: flex; flex-wrap: wrap; gap: 7px; }
+        .sec-pill {
+            display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border: 1.5px solid #D1D5DB;
+            border-radius: 999px; font-size: .78rem; font-weight: 700; cursor: pointer; background: #F9FAFB; user-select: none;
+        }
+        .sec-pill:has(input:checked) { background: var(--gl); border-color: var(--g); color: var(--gd); }
+        .sec-pill input { accent-color: var(--g); }
+
+        .drive-row { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
+        .preview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; margin-top: 10px; }
+        .preview-box { position: relative; aspect-ratio: 1/1; border-radius: 8px; overflow: hidden; border: 1.5px solid var(--bdr); background: #F9FAFB; }
+        .preview-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .preview-badge { position: absolute; bottom: 2px; left: 2px; background: var(--g); color: #fff; font-size: .6rem; font-weight: 800; padding: 1px 5px; border-radius: 4px; }
+        .yt-box { margin-top: 8px; aspect-ratio: 16/9; border-radius: 10px; overflow: hidden; background: #000; border: 1px solid var(--bdr); }
+        .yt-box iframe { width: 100%; height: 100%; border: 0; display: block; }
+        .live-card { position: sticky; top: 76px; background: #F8FAFC; border: 1px solid var(--bdr); border-radius: 12px; padding: 14px; }
+
+        /* Tables */
+        .tbl-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: .83rem; }
+        th, td { padding: 10px; border-bottom: 1px solid #F0F0EC; text-align: left; vertical-align: middle; }
+        th { background: #F9FAFB; font-weight: 800; color: #374151; white-space: nowrap; }
+        .thumb { width: 46px; height: 46px; object-fit: cover; border-radius: 8px; border: 1px solid var(--bdr); background: #fff; }
+        .tag { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: .7rem; font-weight: 700; background: #F3F4F6; color: #374151; margin: 1px; }
+        .tag-g { background: var(--gl); color: var(--gd); }
+        .tag-o { background: #FFEDD5; color: #C2410C; }
+
+        /* Notice Preview Marquee */
+        .notice-preview {
+            display: flex; align-items: center; background: linear-gradient(90deg, #0D6E36, #149A49, #0D6E36);
+            color: #fff; height: 34px; border-radius: 8px; overflow: hidden; font-size: .8125rem; font-weight: 700; margin-top: 10px;
+        }
+        .notice-preview span.nb { background: #EA580C; padding: 2px 9px; border-radius: 999px; font-size: .7rem; margin-left: 10px; flex-shrink: 0; }
+        .notice-preview .nt-w { flex: 1; overflow: hidden; white-space: nowrap; }
+        .notice-preview .nt { display: inline-block; padding-left: 100%; animation: nRTL 16s linear infinite; }
+        @keyframes nRTL { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
+
+        .toast {
+            position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+            background: #111827; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: .85rem;
+            font-weight: 700; z-index: 999; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    </style>
+</head>
+<body>
+
+<!-- Backend SDK & Config (Synced with Storefront) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyDyHKycU0lBYKpHegN1F3s5CVDutj20wV8",
+        authDomain: "shop-640c3.firebaseapp.com",
+        projectId: "shop-640c3",
+        storageBucket: "shop-640c3.firebasestorage.app",
+        messagingSenderId: "1038992815651",
+        appId: "1:1038992815651:web:c8d19a87ec6ae71c91e396",
+        measurementId: "G-CR7REX2VKH"
+    };
+    if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); }
+    window.fbDB = firebase.firestore();
+</script>
+
+<div class="sb-backdrop" id="sbBackdrop"></div>
+<div class="layout">
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sb-head">
+            <div class="sb-logo">BDStall <span>ADMIN</span></div>
+            <button class="btn btn-sm" id="closeSbBtn" style="display:none;background:#1F2937;color:#fff;border-color:#374151;">×</button>
+        </div>
+        <nav class="sb-nav" id="sbNav">
+            <div class="sb-group">Core</div>
+            <button class="sb-btn active" data-view="dashboard"><span>Dashboard Overview</span></button>
+            <button class="sb-btn" data-view="editor"><span>+ Add / Edit Product</span></button>
+            <button class="sb-btn" data-view="orders"><span>Customer Orders</span><span class="sb-cnt" id="cnt-orders">0</span></button>
+            <button class="sb-btn" data-view="notice"><span>Top Notice Headline</span></button>
+            <button class="sb-btn" data-view="reviews"><span>What People Are Saying</span><span class="sb-cnt" id="cnt-reviews">0</span></button>
+
+            <div class="sb-group">Sections (Separated)</div>
+            <button class="sb-btn" data-view="sec:all"><span>All Products</span><span class="sb-cnt" id="cnt-all">0</span></button>
+            <button class="sb-btn" data-view="sec:trending"><span>Trending Products</span><span class="sb-cnt" id="cnt-trending">0</span></button>
+            <button class="sb-btn" data-view="sec:just_in"><span>Just In</span><span class="sb-cnt" id="cnt-just_in">0</span></button>
+            <button class="sb-btn" data-view="sec:featured"><span>★ Featured</span><span class="sb-cnt" id="cnt-featured">0</span></button>
+            <button class="sb-btn" data-view="sec:multi_seller"><span>Multi-Seller Deals</span><span class="sb-cnt" id="cnt-multi_seller">0</span></button>
+            <button class="sb-btn" data-view="sec:hot_sales"><span>Hot Sales</span><span class="sb-cnt" id="cnt-hot_sales">0</span></button>
+            <button class="sb-btn" data-view="sec:double_discount"><span>Double Discount</span><span class="sb-cnt" id="cnt-double_discount">0</span></button>
+            <button class="sb-btn" data-view="sec:todays_deals"><span>Today's Deals</span><span class="sb-cnt" id="cnt-todays_deals">0</span></button>
+            <button class="sb-btn" data-view="sec:most_sold"><span>Most Sold (Banner)</span><span class="sb-cnt" id="cnt-most_sold">0</span></button>
+            <button class="sb-btn" data-view="sec:vehicles_real_estate"><span>Vehicles &amp; Real Estate</span><span class="sb-cnt" id="cnt-vehicles_real_estate">0</span></button>
+            <button class="sb-btn" data-view="sec:machinery"><span>Machinery &amp; Equipment</span><span class="sb-cnt" id="cnt-machinery">0</span></button>
+        </nav>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="main">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button class="mob-menu-btn" id="mobMenuBtn">☰ Menu</button>
+                <h1 class="page-title" id="topPageTitle">Dashboard Overview</h1>
+            </div>
+            <div style="display:flex;gap:8px;">
+                <button class="btn btn-primary" id="topQuickAddBtn">+ New Product</button>
+            </div>
+        </header>
+
+        <div class="content">
+            <!-- VIEW 1: DASHBOARD -->
+            <section id="view-dashboard">
+                <div class="stats-grid">
+                    <div class="stat-card"><div class="stat-lbl">Total Products</div><div class="stat-val green" id="stProds">0</div></div>
+                    <div class="stat-card"><div class="stat-lbl">Total Orders</div><div class="stat-val" id="stOrders">0</div></div>
+                    <div class="stat-card"><div class="stat-lbl">Pending Orders</div><div class="stat-val" style="color:var(--or);" id="stPending">0</div></div>
+                    <div class="stat-card"><div class="stat-lbl">Total Order Value</div><div class="stat-val green" id="stRevenue">৳ 0</div></div>
+                </div>
+                <div class="panel">
+                    <div class="panel-head"><h2 class="panel-title">Quick Section Control</h2></div>
+                    <div style="display:flex;flex-wrap:wrap;gap:10px;" id="dashQuickBtns"></div>
+                </div>
+                <div class="panel">
+                    <div class="panel-head"><h2 class="panel-title">Recent Orders</h2><button class="btn btn-sm btn-soft" data-jump="orders">View All Orders</button></div>
+                    <div class="tbl-wrap"><table id="dashRecentOrdersTbl"><thead><tr><th>Order ID</th><th>Customer</th><th>Phone</th><th>District / Area</th><th>Total</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+                </div>
+            </section>
+
+            <!-- VIEW 2: ADD / EDIT PRODUCT -->
+            <section id="view-editor" hidden>
+                <div class="panel">
+                    <div class="panel-head">
+                        <h2 class="panel-title" id="editorHeading">Add New Product</h2>
+                        <button type="button" class="btn btn-sm" id="resetEditorBtn">Clear / Reset Form</button>
+                    </div>
+                    <form id="productForm" autocomplete="off">
+                        <input type="hidden" id="pEditId" value="">
+                        <div class="form-grid">
+                            <div>
+                                <div class="field">
+                                    <label class="label" for="pTitle">Product Title *</label>
+                                    <input class="input" id="pTitle" type="text" required placeholder="e.g. Samsung 43 Inch 4K Smart TV">
+                                </div>
+                                <div class="row-2">
+                                    <div class="field">
+                                        <label class="label" for="pBrand">Set Brand *</label>
+                                        <input class="input" id="pBrand" type="text" required placeholder="e.g. Samsung, HP, Walton, Toyota">
+                                    </div>
+                                    <div class="field">
+                                        <label class="label" for="pCategory">Category *</label>
+                                        <select class="select" id="pCategory" required>
+                                            <option value="Laptop">Laptop</option><option value="Desktop PC">Desktop PC</option><option value="Mini PC">Mini PC</option>
+                                            <option value="Monitor">Monitor</option><option value="PC Parts">PC Parts</option><option value="Router">Router</option>
+                                            <option value="Printer">Printer</option><option value="Television">Television</option><option value="Air Conditioner">Air Conditioner</option>
+                                            <option value="Refrigerator">Refrigerator</option><option value="Home Appliance">Home Appliance</option><option value="Mobile Phone">Mobile Phone</option>
+                                            <option value="Speaker">Speaker</option><option value="CCTV Camera">CCTV Camera</option><option value="IPS">IPS</option>
+                                            <option value="Battery">Battery</option><option value="Light">Light</option><option value="Lift">Lift</option>
+                                            <option value="Car">Car</option><option value="Bike">Bike</option><option value="Apartment">Apartment</option>
+                                            <option value="Health & Beauty">Health &amp; Beauty</option><option value="Household">Household</option><option value="Travels">Travels</option>
+                                            <option value="Winter">Winter</option><option value="Ramadan">Ramadan</option><option value="Eid">Eid</option>
+                                            <option value="Summer">Summer</option><option value="Qurbani">Qurbani</option><option value="More">More</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="row-3">
+                                    <div class="field"><label class="label" for="pPrice">Real Price (BDT ৳) *</label><input class="input" id="pPrice" type="number" min="1" step="1" required placeholder="25000"></div>
+                                    <div class="field"><label class="label" for="pOrigPrice">Regular Price (BDT ৳)</label><input class="input" id="pOrigPrice" type="number" min="0" step="1" placeholder="Optional"></div>
+                                    <div class="field"><label class="label" for="pDiscount">Discount (%)</label><input class="input" id="pDiscount" type="number" min="0" max="99" step="1" placeholder="Auto %"></div>
+                                </div>
+                                <div class="row-3">
+                                    <div class="field"><label class="label" for="pStock">Stock Quantity Limit</label><input class="input" id="pStock" type="number" min="0" step="1" placeholder="Blank = Unlimited"></div>
+                                    <div class="field"><label class="label" for="pLocation">Stall Location</label><input class="input" id="pLocation" type="text" value="Dhaka"></div>
+                                    <div class="field"><label class="label" for="pSellers">Seller Count</label><input class="input" id="pSellers" type="number" min="1" value="1"></div>
+                                </div>
+
+                                <div class="field">
+                                    <label class="label">Select Target Section(s) — Product appears ONLY in checked section(s) + All Products</label>
+                                    <div class="sec-pills" id="pSectionsWrap">
+                                        <label class="sec-pill"><input type="checkbox" value="trending"> Trending Products</label>
+                                        <label class="sec-pill"><input type="checkbox" value="just_in"> Just In</label>
+                                        <label class="sec-pill"><input type="checkbox" value="featured"> ★ Featured</label>
+                                        <label class="sec-pill"><input type="checkbox" value="multi_seller"> Multi-Seller Deals</label>
+                                        <label class="sec-pill"><input type="checkbox" value="hot_sales"> Hot Sales</label>
+                                        <label class="sec-pill"><input type="checkbox" value="double_discount"> Double Discount</label>
+                                        <label class="sec-pill"><input type="checkbox" value="todays_deals"> Today's Deals</label>
+                                        <label class="sec-pill"><input type="checkbox" value="most_sold"> Most Sold (Banner)</label>
+                                        <label class="sec-pill"><input type="checkbox" value="vehicles_real_estate"> Vehicles &amp; Real Estate</label>
+                                        <label class="sec-pill"><input type="checkbox" value="machinery"> Machinery &amp; Equipment</label>
+                                    </div>
+                                </div>
+
+                                <div class="field">
+                                    <label class="label">Google Drive Product Images (Add 1 to 10+ images — instant preview)</label>
+                                    <div id="driveInputsWrap"></div>
+                                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+                                        <button type="button" class="btn btn-sm btn-soft" id="addDriveBtn">+ Add Image Link</button>
+                                        <button type="button" class="btn btn-sm" id="bulkDriveBtn">Paste Multiple Links</button>
+                                    </div>
+                                    <div class="preview-grid" id="drivePreviewGrid"></div>
+                                </div>
+
+                                <div class="field">
+                                    <label class="label" for="pYoutube">YouTube Video Link (Optional — Clean Embed)</label>
+                                    <input class="input" id="pYoutube" type="url" placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/...">
+                                    <div class="yt-box" id="ytPreviewBox" hidden></div>
+                                </div>
+
+                                <div class="field">
+                                    <label class="label" for="pDesc">Full Product Description (Unlimited length — smooth &amp; lag-free)</label>
+                                    <textarea class="textarea" id="pDesc" rows="6" placeholder="Write complete specifications, features, warranty, and details..."></textarea>
+                                    <small id="pDescLen" style="color:var(--mut);">0 characters</small>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary" id="pSubmitBtn" style="width:100%;justify-content:center;padding:12px;">Publish Product</button>
+                            </div>
+
+                            <!-- Live Pre-Upload Card Preview -->
+                            <div>
+                                <div class="live-card">
+                                    <div style="font-size:.78rem;font-weight:800;color:var(--gd);text-transform:uppercase;margin-bottom:10px;">Live Storefront Preview</div>
+                                    <div style="background:#fff;border:1px solid var(--bdr);border-radius:12px;padding:12px;">
+                                        <div style="position:relative;aspect-ratio:1/1;background:#F8FAFC;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;margin-bottom:10px;">
+                                            <img id="prevImg" src="" alt="Preview" style="width:100%;height:100%;object-fit:contain;display:none;">
+                                            <span id="prevImgEmpty" style="color:#9CA3AF;font-size:.8rem;">Drive image preview</span>
+                                            <span id="prevDisc" style="display:none;position:absolute;top:8px;left:8px;background:var(--or);color:#fff;font-size:.72rem;font-weight:800;padding:2px 7px;border-radius:5px;"></span>
+                                            <span id="prevVid" style="display:none;position:absolute;bottom:8px;right:8px;background:rgba(17,24,39,.85);color:#fff;font-size:.7rem;font-weight:700;padding:2px 7px;border-radius:5px;">▶ Video</span>
+                                        </div>
+                                        <span class="tag tag-g" id="prevBrand">Brand</span>
+                                        <div id="prevTitle" style="font-weight:700;font-size:.95rem;margin:6px 0 4px;">Product Title Preview</div>
+                                        <div style="display:flex;align-items:baseline;gap:8px;">
+                                            <strong id="prevPrice" style="font-size:1.1rem;color:var(--gd);">৳ 0</strong>
+                                            <s id="prevOrig" style="font-size:.8rem;color:#9CA3AF;display:none;"></s>
+                                        </div>
+                                        <div id="prevStock" style="font-size:.75rem;color:var(--mut);margin-top:6px;">Stock: Unlimited</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- VIEW 3: SECTION PRODUCT LIST (Used for All & Every Individual Section) -->
+            <section id="view-section" hidden>
+                <div class="panel">
+                    <div class="panel-head">
+                        <div>
+                            <h2 class="panel-title" id="secListTitle">Products</h2>
+                            <small style="color:var(--mut);" id="secListSub"></small>
+                        </div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                            <input class="input" id="secSearchInput" type="search" placeholder="Search in this section..." style="width:220px;padding:7px 10px;">
+                            <button class="btn btn-primary" id="secAddHereBtn">+ Add to This Section</button>
+                        </div>
+                    </div>
+                    <div class="tbl-wrap">
+                        <table>
+                            <thead><tr><th>Img</th><th>Product &amp; Brand</th><th>Price (BDT)</th><th>Stock</th><th>Sections</th><th>Actions (A-Z)</th></tr></thead>
+                            <tbody id="secProductsTbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 4: TOP NOTICE HEADLINE -->
+            <section id="view-notice" hidden>
+                <div class="panel" style="max-width:760px;">
+                    <div class="panel-head"><h2 class="panel-title">Top Scrolling Notice Headline (Right → Left)</h2></div>
+                    <form id="noticeForm">
+                        <div class="field">
+                            <label class="sec-pill" style="display:inline-flex;">
+                                <input type="checkbox" id="noticeActive" checked> Show Notice Bar on Main Website
+                            </label>
+                        </div>
+                        <div class="field">
+                            <label class="label" for="noticeText">Notice Headline Text</label>
+                            <textarea class="textarea" id="noticeText" rows="3" placeholder="e.g. 🎉 Special Offer! প্রতিটি পণ্যে বিশাল ছাড় ও সারাদেশে ক্যাশ অন ডেলিভারি সুবিধা!"></textarea>
+                        </div>
+                        <div class="field">
+                            <div class="label">Live Headline Preview:</div>
+                            <div class="notice-preview"><span class="nb">Notice</span><div class="nt-w"><div class="nt" id="noticePreviewTrack">Your scrolling notice headline will appear here...</div></div></div>
+                        </div>
+                        <button type="submit" class="btn btn-primary" id="saveNoticeBtn">Save &amp; Publish Notice</button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- VIEW 5: WHAT PEOPLE ARE SAYING (REVIEWS) -->
+            <section id="view-reviews" hidden>
+                <div class="panel">
+                    <div class="panel-head"><h2 class="panel-title">Add Buyer Review ("What People Are Saying")</h2></div>
+                    <form id="reviewForm">
+                        <div class="row-2">
+                            <div class="field">
+                                <label class="label" for="revProductSelect">Select Product (Auto-fills Image &amp; Title)</label>
+                                <select class="select" id="revProductSelect"><option value="">-- Optional: Pick Product --</option></select>
+                            </div>
+                            <div class="field">
+                                <label class="label" for="revRating">Star Rating *</label>
+                                <select class="select" id="revRating"><option value="5">★★★★★ (5 Stars)</option><option value="4">★★★★☆ (4 Stars)</option><option value="3">★★★☆☆ (3 Stars)</option></select>
+                            </div>
+                        </div>
+                        <div class="row-2">
+                            <div class="field"><label class="label" for="revTitle">Product Name *</label><input class="input" id="revTitle" type="text" required placeholder="Product name"></div>
+                            <div class="field"><label class="label" for="revImg">Product Image (Drive Link) *</label><input class="input" id="revImg" type="url" required placeholder="https://drive.google.com/file/d/..."></div>
+                        </div>
+                        <div class="field"><label class="label" for="revComment">Customer Review Text *</label><textarea class="textarea" id="revComment" rows="2" required placeholder="Write customer review..."></textarea></div>
+                        <button type="submit" class="btn btn-primary">Publish Review</button>
+                    </form>
+                </div>
+                <div class="panel">
+                    <div class="panel-head"><h2 class="panel-title">Published Reviews</h2></div>
+                    <div class="tbl-wrap"><table><thead><tr><th>Photo</th><th>Product</th><th>Rating</th><th>Review</th><th>Action</th></tr></thead><tbody id="reviewsTbody"></tbody></table></div>
+                </div>
+            </section>
+
+            <!-- VIEW 6: CUSTOMER ORDERS -->
+            <section id="view-orders" hidden>
+                <div class="panel">
+                    <div class="panel-head">
+                        <h2 class="panel-title">Customer Orders (Cash on Delivery)</h2>
+                        <select class="select" id="orderStatusFilter" style="width:170px;padding:7px 10px;">
+                            <option value="ALL">All Statuses</option>
+                            <option value="Pending">Pending</option><option value="Confirmed">Confirmed</option>
+                            <option value="Shipped">Shipped</option><option value="Delivered">Delivered</option>
+                            <option value="Cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                    <div class="tbl-wrap">
+                        <table>
+                            <thead><tr><th>Order ID</th><th>Customer &amp; Account</th><th>Delivery Address</th><th>Products &amp; Qty</th><th>Total (COD + ৳30/item)</th><th>Status &amp; Action</th></tr></thead>
+                            <tbody id="ordersTbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+    'use strict';
+    var db = window.fbDB;
+    var ALL_PRODUCTS = [], PRODUCTS_MAP = {}, ALL_ORDERS = [], ALL_REVIEWS = [];
+    var ACTIVE_VIEW = 'dashboard', ACTIVE_SECTION = 'all';
+
+    var SECTION_LABELS = {
+        all: 'All Products',
+        trending: 'Trending Products',
+        just_in: 'Just In',
+        featured: '★ Featured',
+        multi_seller: 'Multi-Seller Deals',
+        hot_sales: 'Hot Sales',
+        double_discount: 'Double Discount',
+        todays_deals: "Today's Deals",
+        most_sold: 'Most Sold (Banner)',
+        vehicles_real_estate: 'Vehicles & Real Estate',
+        machinery: 'Machinery & Equipment'
+    };
+
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+    function bdt(n) { return '৳ ' + (Number(n) || 0).toLocaleString('en-US'); }
+    function toast(msg) {
+        var t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+        clearTimeout(t._tm); t._tm = setTimeout(function () { t.classList.remove('show'); }, 2600);
+    }
+
+    /* Google Drive Fast URLs */
+    function extractDriveId(u) {
+        if (!u) return null;
+        var s = String(u).trim();
+        var m = s.match(/\/file\/d\/([a-zA-Z0-9_-]{10,})/) || s.match(/[?&]id=([a-zA-Z0-9_-]{10,})/) || s.match(/\/d\/([a-zA-Z0-9_-]{10,})/) || s.match(/lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]{10,})/);
+        return m ? m[1] : null;
+    }
+    function fastImg(raw, sz) {
+        var w = sz || 300, id = extractDriveId(raw);
+        if (id) return { p: 'https://drive.google.com/thumbnail?id=' + id + '&sz=w' + w, f1: 'https://lh3.googleusercontent.com/d/' + id + '=w' + w, f2: 'https://drive.google.com/uc?export=view&id=' + id };
+        return { p: String(raw || '').trim(), f1: '', f2: '' };
+    }
+    var PH = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="#f3f4f6"/></svg>');
+    window.admImgFb = function (img) {
+        var st = parseInt(img.getAttribute('data-s') || '0', 10), f1 = img.getAttribute('data-f1') || '', f2 = img.getAttribute('data-f2') || '';
+        if (st === 0 && f1) { img.setAttribute('data-s', '1'); img.src = f1; return; }
+        if (st <= 1 && f2) { img.setAttribute('data-s', '2'); img.src = f2; return; }
+        img.onerror = null; img.src = PH;
+    };
+    function imgTag(raw, cls, sz) {
+        var u = fastImg(raw, sz);
+        return '<img class="' + (cls || '') + '" src="' + esc(u.p || PH) + '" data-f1="' + esc(u.f1) + '" data-f2="' + esc(u.f2) + '" onerror="admImgFb(this)" loading="lazy" alt="">';
+    }
+    function ytEmbed(url) {
+        if (!url) return '';
+        var m = String(url).trim().match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+        return m ? 'https://www.youtube.com/embed/' + m[1] + '?rel=0&modestbranding=1' : '';
+    }
+
+    /* Sidebar Navigation */
+    var sb = document.getElementById('sidebar'), sbBk = document.getElementById('sbBackdrop');
+    function closeSb() { sb.classList.remove('open'); sbBk.classList.remove('open'); }
+    document.getElementById('mobMenuBtn').onclick = function () { sb.classList.add('open'); sbBk.classList.add('open'); };
+    document.getElementById('closeSbBtn').onclick = closeSb; sbBk.onclick = closeSb;
+
+    function switchView(view) {
+        closeSb();
+        document.querySelectorAll('#sbNav .sb-btn').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-view') === view); });
+        ['dashboard', 'editor', 'section', 'notice', 'reviews', 'orders'].forEach(function (v) {
+            document.getElementById('view-' + v).hidden = true;
+        });
+        if (view.indexOf('sec:') === 0) {
+            ACTIVE_VIEW = 'section';
+            ACTIVE_SECTION = view.slice(4);
+            document.getElementById('view-section').hidden = false;
+            document.getElementById('topPageTitle').textContent = SECTION_LABELS[ACTIVE_SECTION] || 'Products';
+            renderSectionTable();
+        } else {
+            ACTIVE_VIEW = view;
+            document.getElementById('view-' + view).hidden = false;
+            var titles = { dashboard: 'Dashboard Overview', editor: 'Add / Edit Product', notice: 'Top Notice Headline', reviews: 'What People Are Saying', orders: 'Customer Orders' };
+            document.getElementById('topPageTitle').textContent = titles[view] || 'Admin';
+        }
+    }
+    document.getElementById('sbNav').addEventListener('click', function (e) {
+        var b = e.target.closest('.sb-btn'); if (b) switchView(b.getAttribute('data-view'));
+    });
+    document.addEventListener('click', function (e) {
+        var j = e.target.closest('[data-jump]'); if (j) switchView(j.getAttribute('data-jump'));
+    });
+
+    /* Quick Add Buttons */
+    function openNewProductForSection(secKey) {
+        resetEditorForm();
+        if (secKey && secKey !== 'all') {
+            document.querySelectorAll('#pSectionsWrap input').forEach(function (cb) { cb.checked = cb.value === secKey; });
+        }
+        updateEditorPreview();
+        switchView('editor');
+    }
+    document.getElementById('topQuickAddBtn').onclick = function () { openNewProductForSection(ACTIVE_VIEW === 'section' ? ACTIVE_SECTION : 'trending'); };
+    document.getElementById('secAddHereBtn').onclick = function () { openNewProductForSection(ACTIVE_SECTION); };
+
+    /* Drive Image Inputs (Unlimited + Instant Preview + Reorder) */
+    var driveWrap = document.getElementById('driveInputsWrap');
+    function addDriveRow(val) {
+        var div = document.createElement('div'); div.className = 'drive-row';
+        div.innerHTML = '<input class="input drive-inp" type="url" placeholder="https://drive.google.com/file/d/.../view" value="' + esc(val || '') + '">' +
+            '<button type="button" class="btn btn-sm" data-mv-up title="Move First">↑</button>' +
+            '<button type="button" class="btn btn-sm btn-danger" data-rm-drv title="Remove">×</button>';
+        driveWrap.appendChild(div);
+    }
+    addDriveRow('');
+    function getDriveLinks() {
+        var arr = []; driveWrap.querySelectorAll('.drive-inp').forEach(function (i) { var v = i.value.trim(); if (v) arr.push(v); }); return arr;
+    }
+    document.getElementById('addDriveBtn').onclick = function () { addDriveRow(''); };
+    document.getElementById('bulkDriveBtn').onclick = function () {
+        var raw = prompt('Paste multiple Google Drive links (separated by spaces, commas, or new lines):');
+        if (!raw) return;
+        var urls = raw.split(/[\s,]+/).filter(function (s) { return s.indexOf('http') === 0; });
+        if (!urls.length) return;
+        if (driveWrap.children.length === 1 && !driveWrap.querySelector('.drive-inp').value.trim()) driveWrap.innerHTML = '';
+        urls.forEach(addDriveRow);
+        updateEditorPreview();
+    };
+    driveWrap.addEventListener('click', function (e) {
+        if (e.target.hasAttribute('data-rm-drv')) {
+            if (driveWrap.children.length > 1) e.target.parentElement.remove(); else e.target.parentElement.querySelector('input').value = '';
+            updateEditorPreview();
+        } else if (e.target.hasAttribute('data-mv-up')) {
+            var row = e.target.parentElement; driveWrap.insertBefore(row, driveWrap.firstChild); updateEditorPreview();
+        }
+    });
+
+    /* Live Editor Preview */
+    function updateEditorPreview() {
+        var links = getDriveLinks();
+        document.getElementById('drivePreviewGrid').innerHTML = links.map(function (u, idx) {
+            return '<div class="preview-box">' + imgTag(u, '', 250) + (idx === 0 ? '<span class="preview-badge">Main</span>' : '') + '</div>';
+        }).join('');
+
+        var title = document.getElementById('pTitle').value.trim() || 'Product Title Preview';
+        var brand = document.getElementById('pBrand').value.trim() || 'Brand';
+        var price = Number(document.getElementById('pPrice').value) || 0;
+        var orig = Number(document.getElementById('pOrigPrice').value) || 0;
+        var disc = Number(document.getElementById('pDiscount').value) || 0;
+        var stk = document.getElementById('pStock').value.trim();
+        if (orig > price && price > 0) disc = Math.round(((orig - price) / orig) * 100);
+
+        document.getElementById('prevTitle').textContent = title;
+        document.getElementById('prevBrand').textContent = brand;
+        document.getElementById('prevPrice').textContent = bdt(price);
+        document.getElementById('prevStock').textContent = stk === '' ? 'Stock: Unlimited' : (Number(stk) <= 0 ? 'Out of Stock' : 'Stock Limit: ' + stk + ' units');
+
+        var po = document.getElementById('prevOrig'), pd = document.getElementById('prevDisc');
+        if (orig > price) { po.textContent = bdt(orig); po.style.display = 'inline'; } else po.style.display = 'none';
+        if (disc > 0) { pd.textContent = '-' + disc + '%'; pd.style.display = 'inline-block'; } else pd.style.display = 'none';
+
+        var pi = document.getElementById('prevImg'), pe = document.getElementById('prevImgEmpty');
+        if (links.length) {
+            var u = fastImg(links[0], 400);
+            pi.setAttribute('data-s', '0'); pi.setAttribute('data-f1', u.f1); pi.setAttribute('data-f2', u.f2);
+            pi.onerror = function () { admImgFb(this); }; pi.src = u.p; pi.style.display = 'block'; pe.style.display = 'none';
+        } else { pi.style.display = 'none'; pe.style.display = 'inline'; }
+
+        var yUrl = ytEmbed(document.getElementById('pYoutube').value), yBox = document.getElementById('ytPreviewBox'), yBdg = document.getElementById('prevVid');
+        if (yUrl) {
+            yBox.hidden = false; yBdg.style.display = 'inline-block';
+            if (yBox.getAttribute('data-src') !== yUrl) { yBox.setAttribute('data-src', yUrl); yBox.innerHTML = '<iframe src="' + esc(yUrl) + '" allowfullscreen loading="lazy"></iframe>'; }
+        } else {
+            yBox.hidden = true; yBox.innerHTML = ''; yBox.removeAttribute('data-src'); yBdg.style.display = 'none';
+        }
+        document.getElementById('pDescLen').textContent = document.getElementById('pDesc').value.length.toLocaleString() + ' characters';
+    }
+    var pTimer = null;
+    function schedPrev() { clearTimeout(pTimer); pTimer = setTimeout(updateEditorPreview, 140); }
+    ['pTitle','pBrand','pPrice','pOrigPrice','pDiscount','pStock','pYoutube','pDesc'].forEach(function (id) { document.getElementById(id).addEventListener('input', schedPrev); });
+    driveWrap.addEventListener('input', schedPrev);
+    document.getElementById('pOrigPrice').addEventListener('input', function () {
+        var p = Number(document.getElementById('pPrice').value) || 0, o = Number(this.value) || 0;
+        if (o > p && p > 0) document.getElementById('pDiscount').value = Math.round(((o - p) / o) * 100);
+    });
+    document.getElementById('pDiscount').addEventListener('input', function () {
+        var p = Number(document.getElementById('pPrice').value) || 0, d = Number(this.value) || 0;
+        if (d > 0 && d < 100 && p > 0) document.getElementById('pOrigPrice').value = Math.round(p / (1 - d / 100));
+    });
+
+    function resetEditorForm() {
+        document.getElementById('productForm').reset();
+        document.getElementById('pEditId').value = '';
+        document.getElementById('editorHeading').textContent = 'Add New Product';
+        document.getElementById('pSubmitBtn').textContent = 'Publish Product';
+        driveWrap.innerHTML = ''; addDriveRow('');
+        updateEditorPreview();
+    }
+    document.getElementById('resetEditorBtn').onclick = resetEditorForm;
+
+    /* Save / Update Product */
+    document.getElementById('productForm').onsubmit = function (e) {
+        e.preventDefault();
+        var links = getDriveLinks(); if (!links.length) { alert('Add at least 1 Google Drive image link.'); return; }
+        var sections = []; document.querySelectorAll('#pSectionsWrap input:checked').forEach(function (cb) { sections.push(cb.value); });
+        if (!sections.length) { alert('Please select at least 1 section (e.g. Trending Products, Just In, etc.).'); return; }
+
+        var price = Number(document.getElementById('pPrice').value) || 0;
+        var orig = Number(document.getElementById('pOrigPrice').value) || 0;
+        var disc = Number(document.getElementById('pDiscount').value) || 0;
+        if (orig > price && price > 0) disc = Math.round(((orig - price) / orig) * 100);
+        var stkRaw = document.getElementById('pStock').value.trim();
+        var stockVal = stkRaw === '' ? null : Math.max(0, Math.floor(Number(stkRaw) || 0));
+
+        var payload = {
+            title: document.getElementById('pTitle').value.trim(),
+            brand: document.getElementById('pBrand').value.trim(),
+            category: document.getElementById('pCategory').value,
+            price: price, originalPrice: orig, discountPercent: disc, stock: stockVal,
+            location: document.getElementById('pLocation').value.trim() || 'Dhaka',
+            sellers: Math.max(1, Number(document.getElementById('pSellers').value) || 1),
+            sections: sections, images: links,
+            youtubeUrl: document.getElementById('pYoutube').value.trim(),
+            description: document.getElementById('pDesc').value,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        };
+
+        var editId = document.getElementById('pEditId').value, btn = document.getElementById('pSubmitBtn');
+        btn.disabled = true; btn.textContent = 'Saving...';
+        var req = editId ? db.collection('products').doc(editId).update(payload) : db.collection('products').add(Object.assign({}, payload, { createdAt: firebase.firestore.FieldValue.serverTimestamp() }));
+        req.then(function () {
+            btn.disabled = false;
+            toast(editId ? 'Product updated!' : 'Product published!');
+            var targetSec = sections[0] || 'all';
+            resetEditorForm();
+            switchView('sec:' + targetSec);
+        }).catch(function (err) {
+            btn.disabled = false; btn.textContent = editId ? 'Update Product' : 'Publish Product';
+            alert('Error: ' + (err.message || err));
+        });
+    };
+
+    /* Render Section Table + Edit A-Z + Delete + Remove from Section */
+    function renderSectionTable() {
+        var q = (document.getElementById('secSearchInput').value || '').toLowerCase().trim();
+        var list = ALL_PRODUCTS.filter(function (p) {
+            var inSec = ACTIVE_SECTION === 'all' || (Array.isArray(p.sections) && p.sections.indexOf(ACTIVE_SECTION) !== -1);
+            if (!inSec) return false;
+            if (!q) return true;
+            return (p.title || '').toLowerCase().indexOf(q) !== -1 || (p.brand || '').toLowerCase().indexOf(q) !== -1 || (p.category || '').toLowerCase().indexOf(q) !== -1;
+        });
+        document.getElementById('secListTitle').textContent = (SECTION_LABELS[ACTIVE_SECTION] || 'Products') + ' (' + list.length + ')';
+        document.getElementById('secListSub').textContent = ACTIVE_SECTION === 'all' ? 'Showing all products across all sections' : 'Showing only products assigned to ' + SECTION_LABELS[ACTIVE_SECTION];
+        var tb = document.getElementById('secProductsTbody');
+        tb.innerHTML = !list.length ? '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--mut);">No products in this section yet.</td></tr>'
+            : list.map(function (p) {
+                var stk = (p.stock === null || p.stock === undefined || p.stock === '') ? '<span class="tag tag-g">Unlimited</span>' : (Number(p.stock) <= 0 ? '<span class="tag tag-o">Out (0)</span>' : '<span class="tag">' + p.stock + ' left</span>');
+                var secs = (p.sections || []).map(function (s) { return '<span class="tag">' + esc(SECTION_LABELS[s] || s) + '</span>'; }).join('');
+                return '<tr><td>' + imgTag((p.images && p.images[0]) || '', 'thumb', 120) + '</td>' +
+                    '<td><strong>' + esc(p.title) + '</strong><br><small style="color:var(--mut);">' + esc(p.brand) + ' • ' + esc(p.category) + ' • ' + (p.images ? p.images.length : 0) + ' imgs' + (p.youtubeUrl ? ' • Video' : '') + '</small></td>' +
+                    '<td><strong>' + bdt(p.price) + '</strong>' + (p.discountPercent ? '<br><small style="color:var(--or);">-' + p.discountPercent + '%</small>' : '') + '</td>' +
+                    '<td>' + stk + '</td><td>' + secs + '</td>' +
+                    '<td style="white-space:nowrap;">' +
+                        '<button class="btn btn-sm btn-soft" data-edit-id="' + esc(p.id) + '">Edit A-Z</button> ' +
+                        (ACTIVE_SECTION !== 'all' ? '<button class="btn btn-sm" data-rm-sec="' + esc(p.id) + '" title="Remove from this section only">Unlink</button> ' : '') +
+                        '<button class="btn btn-sm btn-danger" data-del-id="' + esc(p.id) + '">Delete</button>' +
+                    '</td></tr>';
+            }).join('');
+    }
+    document.getElementById('secSearchInput').oninput = renderSectionTable;
+
+    document.getElementById('secProductsTbody').onclick = function (e) {
+        var ed = e.target.closest('[data-edit-id]'), rm = e.target.closest('[data-rm-sec]'), dl = e.target.closest('[data-del-id]');
+        if (ed) {
+            var p = PRODUCTS_MAP[ed.getAttribute('data-edit-id')]; if (!p) return;
+            document.getElementById('pEditId').value = p.id;
+            document.getElementById('editorHeading').textContent = 'Edit Product: ' + p.title;
+            document.getElementById('pSubmitBtn').textContent = 'Save Changes';
+            document.getElementById('pTitle').value = p.title || '';
+            document.getElementById('pBrand').value = p.brand || '';
+            document.getElementById('pCategory').value = p.category || 'More';
+            document.getElementById('pPrice').value = p.price || '';
+            document.getElementById('pOrigPrice').value = p.originalPrice || '';
+            document.getElementById('pDiscount').value = p.discountPercent || '';
+            document.getElementById('pStock').value = (p.stock === null || p.stock === undefined) ? '' : p.stock;
+            document.getElementById('pLocation').value = p.location || 'Dhaka';
+            document.getElementById('pSellers').value = p.sellers || 1;
+            document.getElementById('pYoutube').value = p.youtubeUrl || '';
+            document.getElementById('pDesc').value = p.description || '';
+            document.querySelectorAll('#pSectionsWrap input').forEach(function (cb) { cb.checked = Array.isArray(p.sections) && p.sections.indexOf(cb.value) !== -1; });
+            driveWrap.innerHTML = ''; (p.images && p.images.length ? p.images : ['']).forEach(addDriveRow);
+            updateEditorPreview();
+            switchView('editor');
+        } else if (rm) {
+            var pid = rm.getAttribute('data-rm-sec'), pr = PRODUCTS_MAP[pid]; if (!pr) return;
+            var nextSecs = (pr.sections || []).filter(function (s) { return s !== ACTIVE_SECTION; });
+            db.collection('products').doc(pid).update({ sections: nextSecs }).then(function () { toast('Removed from ' + SECTION_LABELS[ACTIVE_SECTION]); });
+        } else if (dl) {
+            var did = dl.getAttribute('data-del-id');
+            if (confirm('Delete this product permanently from your store?')) {
+                db.collection('products').doc(did).delete().then(function () { toast('Product deleted'); });
+            }
+        }
+    };
+
+    /* Notice Headline Manager */
+    var nInp = document.getElementById('noticeText'), nAct = document.getElementById('noticeActive'), nPrev = document.getElementById('noticePreviewTrack');
+    nInp.oninput = function () { nPrev.textContent = nInp.value.trim() || 'Your scrolling notice headline will appear here...'; };
+    document.getElementById('noticeForm').onsubmit = function (e) {
+        e.preventDefault();
+        var btn = document.getElementById('saveNoticeBtn'); btn.disabled = true; btn.textContent = 'Saving...';
+        db.collection('settings').doc('siteNotice').set({
+            active: nAct.checked,
+            text: nInp.value.trim(),
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }).then(function () {
+            btn.disabled = false; btn.textContent = 'Save & Publish Notice';
+            toast('Notice headline updated!');
+        }).catch(function (err) { btn.disabled = false; btn.textContent = 'Save & Publish Notice'; alert(err.message); });
+    };
+
+    /* Reviews Manager ("What People Are Saying") */
+    document.getElementById('revProductSelect').onchange = function () {
+        var p = PRODUCTS_MAP[this.value]; if (!p) return;
+        document.getElementById('revTitle').value = p.title || '';
+        document.getElementById('revImg').value = (p.images && p.images[0]) || '';
+    };
+    document.getElementById('reviewForm').onsubmit = function (e) {
+        e.preventDefault();
+        db.collection('reviews').add({
+            productId: document.getElementById('revProductSelect').value || '',
+            productTitle: document.getElementById('revTitle').value.trim(),
+            productImage: document.getElementById('revImg').value.trim(),
+            rating: Number(document.getElementById('revRating').value) || 5,
+            comment: document.getElementById('revComment').value.trim(),
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        }).then(function () { document.getElementById('reviewForm').reset(); toast('Review published!'); });
+    };
+    document.getElementById('reviewsTbody').onclick = function (e) {
+        var dl = e.target.closest('[data-del-rev]');
+        if (dl && confirm('Delete this review?')) db.collection('reviews').doc(dl.getAttribute('data-del-rev')).delete().then(function () { toast('Review deleted'); });
+    };
+
+    /* Orders Manager */
+    function renderOrders() {
+        var f = document.getElementById('orderStatusFilter').value;
+        var list = ALL_ORDERS.filter(function (o) { return f === 'ALL' || o.status === f; });
+        document.getElementById('ordersTbody').innerHTML = !list.length ? '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--mut);">No orders found.</td></tr>'
+            : list.map(function (o) {
+                var items = (o.items || []).map(function (it) { return esc(it.title) + ' (×' + it.qty + ' • ' + bdt(it.price) + ')'; }).join('<br>');
+                var addr = [o.village, o.area, o.thana, o.district].filter(Boolean).join(', ') || o.address || '';
+                return '<tr><td><strong>' + esc(o.orderCode) + '</strong></td>' +
+                    '<td><strong>' + esc(o.customerName) + '</strong><br><small>📞 ' + esc(o.phone) + '</small><br><small style="color:var(--mut);">' + esc(o.userEmail || '') + '</small></td>' +
+                    '<td><small>' + esc(addr) + '</small></td>' +
+                    '<td><small>' + items + '</small></td>' +
+                    '<td><strong>' + bdt(o.total) + '</strong><br><small style="color:var(--mut);">COD Charge: ' + bdt(o.deliveryCharge) + '</small></td>' +
+                    '<td style="white-space:nowrap;"><select class="select" style="padding:4px 6px;font-size:.75rem;width:110px;margin-right:4px;" data-ord-st="' + esc(o.id) + '">' +
+                        ['Pending','Confirmed','Shipped','Delivered','Cancelled'].map(function (s) { return '<option value="' + s + '"' + (o.status === s ? ' selected' : '') + '>' + s + '</option>'; }).join('') +
+                    '</select><button class="btn btn-sm btn-danger" data-del-ord="' + esc(o.id) + '">×</button></td></tr>';
+            }).join('');
+
+        document.querySelector('#dashRecentOrdersTbl tbody').innerHTML = ALL_ORDERS.slice(0, 6).map(function (o) {
+            return '<tr><td><strong>' + esc(o.orderCode) + '</strong></td><td>' + esc(o.customerName) + '</td><td>' + esc(o.phone) + '</td><td>' + esc(o.district || '') + ' / ' + esc(o.area || '') + '</td><td><strong>' + bdt(o.total) + '</strong></td><td><span class="tag tag-g">' + esc(o.status || 'Pending') + '</span></td></tr>';
+        }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--mut);">No orders yet.</td></tr>';
+    }
+    document.getElementById('orderStatusFilter').onchange = renderOrders;
+    document.getElementById('ordersTbody').onchange = function (e) {
+        var s = e.target.closest('[data-ord-st]'); if (!s) return;
+        db.collection('orders').doc(s.getAttribute('data-ord-st')).update({ status: s.value }).then(function () { toast('Order status updated'); });
+    };
+    document.getElementById('ordersTbody').onclick = function (e) {
+        var d = e.target.closest('[data-del-ord]');
+        if (d && confirm('Delete this order record?')) db.collection('orders').doc(d.getAttribute('data-del-ord')).delete().then(function () { toast('Order deleted'); });
+    };
+
+    /* Update Dashboard & Counts */
+    function refreshAllCounts() {
+        document.getElementById('stProds').textContent = ALL_PRODUCTS.length;
+        document.getElementById('cnt-all').textContent = ALL_PRODUCTS.length;
+        var secKeys = ['trending','just_in','featured','multi_seller','hot_sales','double_discount','todays_deals','most_sold','vehicles_real_estate','machinery'];
+        var quickHtml = '';
+        secKeys.forEach(function (k) {
+            var count = ALL_PRODUCTS.filter(function (p) { return Array.isArray(p.sections) && p.sections.indexOf(k) !== -1; }).length;
+            var el = document.getElementById('cnt-' + k); if (el) el.textContent = count;
+            quickHtml += '<button class="btn btn-soft" data-jump="sec:' + k + '">' + esc(SECTION_LABELS[k]) + ' (' + count + ')</button>';
+        });
+        document.getElementById('dashQuickBtns').innerHTML = quickHtml;
+
+        document.getElementById('stOrders').textContent = ALL_ORDERS.length;
+        document.getElementById('cnt-orders').textContent = ALL_ORDERS.length;
+        document.getElementById('stPending').textContent = ALL_ORDERS.filter(function (o) { return (o.status || 'Pending') === 'Pending'; }).length;
+        document.getElementById('stRevenue').textContent = bdt(ALL_ORDERS.reduce(function (s, o) { return s + (Number(o.total) || 0); }, 0));
+    }
+
+    /* Real-Time Firestore Listeners */
+    db.collection('products').onSnapshot(function (snap) {
+        var list = []; snap.forEach(function (d) { var x = d.data() || {}; x.id = d.id; list.push(x); });
+        list.sort(function (a, b) { return ((b.createdAt && b.createdAt.seconds) || 0) - ((a.createdAt && a.createdAt.seconds) || 0); });
+        ALL_PRODUCTS = list; PRODUCTS_MAP = {}; list.forEach(function (p) { PRODUCTS_MAP[p.id] = p; });
+        document.getElementById('revProductSelect').innerHTML = '<option value="">-- Optional: Pick Product --</option>' + list.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.title) + '</option>'; }).join('');
+        refreshAllCounts();
+        if (ACTIVE_VIEW === 'section') renderSectionTable();
+    });
+
+    db.collection('orders').onSnapshot(function (snap) {
+        var list = []; snap.forEach(function (d) { var x = d.data() || {}; x.id = d.id; list.push(x); });
+        list.sort(function (a, b) { return ((b.createdAt && b.createdAt.seconds) || 0) - ((a.createdAt && a.createdAt.seconds) || 0); });
+        ALL_ORDERS = list; refreshAllCounts(); renderOrders();
+    });
+
+    db.collection('reviews').onSnapshot(function (snap) {
+        var list = []; snap.forEach(function (d) { var x = d.data() || {}; x.id = d.id; list.push(x); });
+        ALL_REVIEWS = list; document.getElementById('cnt-reviews').textContent = list.length;
+        document.getElementById('reviewsTbody').innerHTML = !list.length ? '<tr><td colspan="5" style="text-align:center;color:var(--mut);">No reviews yet.</td></tr>'
+            : list.map(function (r) {
+                return '<tr><td>' + imgTag(r.productImage, 'thumb', 100) + '</td><td><strong>' + esc(r.productTitle) + '</strong></td><td>' + ('★'.repeat(r.rating || 5)) + '</td><td><small>' + esc(r.comment) + '</small></td><td><button class="btn btn-sm btn-danger" data-del-rev="' + esc(r.id) + '">Delete</button></td></tr>';
+            }).join('');
+    });
+
+    db.collection('settings').doc('siteNotice').onSnapshot(function (doc) {
+        if (doc.exists) {
+            var d = doc.data() || {};
+            nAct.checked = !!d.active;
+            nInp.value = d.text || '';
+            nPrev.textContent = d.text || 'Your scrolling notice headline will appear here...';
+        }
+    });
+})();
+</script>
+</body>
+</html>
